@@ -1,0 +1,508 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite n'a pas d'enum : les valeurs possibles sont documentées en commentaire.
+// Passage à PostgreSQL : changer provider + DATABASE_URL, le reste est identique.
+
+model School {
+  id              Int       @id @default(autoincrement())
+  name            String
+  status          String    @default("trial") // trial | active | suspended
+  plan            String    @default("basic") // basic | standard | premium
+  currency        String    @default("TND")
+  subscriptionEnd DateTime?
+  createdAt       DateTime  @default(now())
+
+  users       User[]
+  students    Student[]
+  parents     Parent[]
+  teachers    Teacher[]
+  classes     SchoolClass[]
+  subjects    Subject[]
+  assignments TeacherAssignment[]
+  attendances Attendance[]
+  grades      Grade[]
+  homeworks   Homework[]
+  controls    Control[]
+  payments    Payment[]
+  announcements  Announcement[]
+  calendarEvents CalendarEvent[]
+  schedules   Schedule[]
+  auditLogs   AuditLog[]
+  enrollments     Enrollment[]
+  teacherSubjects TeacherSubject[]
+  sanctions       Sanction[]
+  notifications   Notification[]
+  homeworkCompletions HomeworkCompletion[]
+  paymentReceipts PaymentReceipt[]
+  homeworkSubmissions HomeworkSubmission[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique // unique dans toute la base
+  password  String // hash bcrypt, jamais en clair
+  name      String
+  role      String // SUPER_ADMIN | ADMIN | TEACHER | PARENT | STUDENT
+  active    Boolean  @default(true)
+  schoolId  Int? // NULL uniquement pour SUPER_ADMIN
+  school    School?  @relation(fields: [schoolId], references: [id])
+  createdAt DateTime @default(now())
+
+  teacher       Teacher?
+  parent        Parent?
+  student       Student?
+  announcements Announcement[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([schoolId])
+}
+
+model Student {
+  id         Int          @id @default(autoincrement())
+  schoolId   Int
+  school     School       @relation(fields: [schoolId], references: [id])
+  userId     Int          @unique
+  user       User         @relation(fields: [userId], references: [id])
+  matricule  String
+  firstName  String
+  lastName   String
+  birthDate  DateTime?
+  schoolYear String       @default("2026-2027")
+  gender     String? // M | F
+  status     String       @default("ACTIF") // ACTIF | INACTIF
+  classId    Int?
+  schoolClass SchoolClass? @relation(fields: [classId], references: [id])
+  parentId   Int?
+  parent     Parent?      @relation(fields: [parentId], references: [id])
+  createdAt  DateTime     @default(now())
+
+  grades      Grade[]
+  attendances Attendance[]
+  payments    Payment[]
+  enrollments Enrollment[]
+  sanctions   Sanction[]
+  homeworkCompletions HomeworkCompletion[]
+  homeworkSubmissions HomeworkSubmission[]
+
+  @@unique([schoolId, matricule])
+  @@index([schoolId])
+}
+
+model Parent {
+  id       Int    @id @default(autoincrement())
+  schoolId Int
+  school   School @relation(fields: [schoolId], references: [id])
+  userId   Int    @unique
+  user     User   @relation(fields: [userId], references: [id])
+  phone    String?
+
+  students Student[]
+  payments Payment[]
+
+  @@index([schoolId])
+}
+
+model Teacher {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+  subjectId Int?
+  subject   Subject? @relation("TeacherMainSubject", fields: [subjectId], references: [id])
+  firstName String?
+  lastName  String?
+  phone     String?
+
+  ledSubjects  Subject[]     @relation("SubjectLead")
+  mainClasses  SchoolClass[] @relation("ClassMainTeacher")
+  subjectLinks TeacherSubject[]
+  sanctions    Sanction[]
+
+  assignments TeacherAssignment[]
+  attendances Attendance[]
+  grades      Grade[]
+  homeworks   Homework[]
+  controls    Control[]
+  schedules   Schedule[]
+
+  @@index([schoolId])
+}
+
+// Nommé SchoolClass pour éviter le mot réservé "class" ; table SQL = "Class".
+model SchoolClass {
+  id       Int    @id @default(autoincrement())
+  schoolId Int
+  school   School @relation(fields: [schoolId], references: [id])
+  name     String
+  level    String
+  capacity Int    @default(30)
+  room     String?
+  mainTeacherId Int?
+  mainTeacher   Teacher? @relation("ClassMainTeacher", fields: [mainTeacherId], references: [id])
+  enrollments   Enrollment[]
+  attendances   Attendance[]
+
+  students       Student[]
+  schedules      Schedule[]
+  assignments    TeacherAssignment[]
+  homeworks      Homework[]
+  controls       Control[]
+  announcements  Announcement[]
+  calendarEvents CalendarEvent[]
+
+  @@index([schoolId])
+  @@map("Class")
+}
+
+model Subject {
+  id          Int    @id @default(autoincrement())
+  schoolId    Int
+  school      School @relation(fields: [schoolId], references: [id])
+  name        String
+  coefficient Float  @default(1)
+  teacherId   Int?
+  leadTeacher Teacher? @relation("SubjectLead", fields: [teacherId], references: [id])
+  teacherLinks TeacherSubject[]
+  attendances  Attendance[]
+
+  teachers    Teacher[] @relation("TeacherMainSubject")
+  assignments TeacherAssignment[]
+  grades      Grade[]
+  homeworks   Homework[]
+  controls    Control[]
+  schedules   Schedule[]
+
+  @@index([schoolId])
+}
+
+// Qui enseigne quelle matière dans quelle classe (base des droits de l'enseignant).
+model TeacherAssignment {
+  id        Int         @id @default(autoincrement())
+  schoolId  Int
+  school    School      @relation(fields: [schoolId], references: [id])
+  teacherId Int
+  teacher   Teacher     @relation(fields: [teacherId], references: [id])
+  classId   Int
+  schoolClass SchoolClass @relation(fields: [classId], references: [id])
+  subjectId Int
+  subject   Subject     @relation(fields: [subjectId], references: [id])
+
+  @@unique([teacherId, classId, subjectId])
+  @@index([schoolId])
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  date      DateTime
+  status    String // PRESENT | ABSENT_JUSTIFIE | ABSENT_NON_JUSTIFIE | RETARD
+  reason    String?
+  createdBy Int // id de l'enseignant
+  createdAt DateTime @default(now())
+  classId     Int?
+  schoolClass SchoolClass? @relation(fields: [classId], references: [id])
+  subjectId   Int?
+  subject     Subject?     @relation(fields: [subjectId], references: [id])
+  lateMinutes Int? // durée du retard, si status = RETARD
+
+  @@unique([studentId, date, subjectId])
+
+  @@index([schoolId])
+}
+
+model Grade {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  controlId Int?
+  control   Control? @relation(fields: [controlId], references: [id])
+  value     Float // sur 20
+  trimester String // T1 | T2 | T3
+  date      DateTime
+  createdBy Int
+  createdAt DateTime @default(now())
+  updatedBy Int? // enseignant ayant modifié la note
+  updatedAt DateTime?
+
+  @@unique([studentId, controlId])
+  @@index([schoolId])
+}
+
+model Homework {
+  id           Int         @id @default(autoincrement())
+  schoolId     Int
+  school       School      @relation(fields: [schoolId], references: [id])
+  teacherId    Int
+  teacher      Teacher     @relation(fields: [teacherId], references: [id])
+  subjectId    Int
+  subject      Subject     @relation(fields: [subjectId], references: [id])
+  classId      Int
+  schoolClass  SchoolClass @relation(fields: [classId], references: [id])
+  title        String
+  instructions String
+  dueDate      DateTime // date limite (obligatoire)
+  dueTime      String      @default("23:59") // heure limite HH:MM, heure de Tunis (UTC+1)
+  createdAt    DateTime    @default(now())
+  fileName     String? // nom d'origine du fichier joint
+  filePath     String? // chemin privé : ecole/{schoolId}/devoirs/...
+  fileSize     Int?
+  completions  HomeworkCompletion[]
+  submissions  HomeworkSubmission[]
+
+  @@index([schoolId])
+}
+
+model Control {
+  id          Int         @id @default(autoincrement())
+  schoolId    Int
+  school      School      @relation(fields: [schoolId], references: [id])
+  teacherId   Int
+  teacher     Teacher     @relation(fields: [teacherId], references: [id])
+  subjectId   Int
+  subject     Subject     @relation(fields: [subjectId], references: [id])
+  classId     Int
+  schoolClass SchoolClass @relation(fields: [classId], references: [id])
+  title       String
+  date        DateTime
+  durationMin Int         @default(60)
+  coefficient Float       @default(1)
+  type        String      @default("CONTROLE") // DEVOIR | CONTROLE | ORAL | TP
+  trimester   String      @default("T1") // T1 | T2 | T3
+  createdAt   DateTime    @default(now())
+
+  grades Grade[]
+
+  @@index([schoolId])
+}
+
+model Payment {
+  id            Int       @id @default(autoincrement())
+  schoolId      Int
+  school        School    @relation(fields: [schoolId], references: [id])
+  studentId     Int
+  student       Student   @relation(fields: [studentId], references: [id])
+  parentId      Int
+  parent        Parent    @relation(fields: [parentId], references: [id])
+  amount        Float // montant facturé (TND)
+  paidAmount    Float     @default(0) // montant encaissé à ce jour
+  type          String // SCOLARITE | CANTINE | TRANSPORT | ACTIVITE
+  status        String // PAYE | PARTIEL | IMPAYE
+  dueDate       DateTime
+  receiptNumber String
+  paidAt        DateTime? // date du dernier encaissement
+  lastReminderAt DateTime? // dernière relance envoyée au parent
+  receipts      PaymentReceipt[]
+
+  @@unique([schoolId, receiptNumber])
+  @@index([schoolId])
+}
+
+model Announcement {
+  id          Int          @id @default(autoincrement())
+  schoolId    Int
+  school      School       @relation(fields: [schoolId], references: [id])
+  authorId    Int
+  author      User         @relation(fields: [authorId], references: [id])
+  title       String
+  content     String
+  target      String // ECOLE | CLASSE
+  classId     Int?
+  schoolClass SchoolClass? @relation(fields: [classId], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@index([schoolId])
+}
+
+model CalendarEvent {
+  id          Int          @id @default(autoincrement())
+  schoolId    Int
+  school      School       @relation(fields: [schoolId], references: [id])
+  title       String
+  type        String // DEVOIR | CONTROLE | EXAMEN | ORAL | VACANCES | ECHEANCE | EVENEMENT
+  start       DateTime
+  end         DateTime
+  classId     Int?
+  schoolClass SchoolClass? @relation(fields: [classId], references: [id])
+  description String?
+  color       String?
+
+  @@index([schoolId])
+}
+
+model Schedule {
+  id          Int         @id @default(autoincrement())
+  schoolId    Int
+  school      School      @relation(fields: [schoolId], references: [id])
+  classId     Int
+  schoolClass SchoolClass @relation(fields: [classId], references: [id])
+  teacherId   Int
+  teacher     Teacher     @relation(fields: [teacherId], references: [id])
+  subjectId   Int
+  subject     Subject     @relation(fields: [subjectId], references: [id])
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  room        String?
+
+  @@index([schoolId])
+}
+
+// Journal d'audit : qui, quand, quoi (schoolId NULL pour les actions Super Admin).
+model AuditLog {
+  id       Int      @id @default(autoincrement())
+  schoolId Int?
+  school   School?  @relation(fields: [schoolId], references: [id])
+  userId   Int?
+  user     User?    @relation(fields: [userId], references: [id])
+  action   String
+  entity   String?
+  entityId Int?
+  meta     String?
+  createdAt DateTime @default(now())
+
+  @@index([schoolId])
+}
+
+// Inscription d'un élève dans une classe pour une année scolaire.
+model Enrollment {
+  id          Int         @id @default(autoincrement())
+  schoolId    Int
+  school      School      @relation(fields: [schoolId], references: [id])
+  studentId   Int
+  student     Student     @relation(fields: [studentId], references: [id])
+  classId     Int
+  schoolClass SchoolClass @relation(fields: [classId], references: [id])
+  schoolYear  String // ex. 2026-2027
+  enrolledAt  DateTime
+  status      String // INSCRIT | EN_ATTENTE | ANNULE
+  createdAt   DateTime    @default(now())
+
+  @@unique([studentId, schoolYear])
+  @@index([schoolId])
+}
+
+// Matières enseignées par un enseignant (indépendamment des classes).
+model TeacherSubject {
+  id        Int     @id @default(autoincrement())
+  schoolId  Int
+  school    School  @relation(fields: [schoolId], references: [id])
+  teacherId Int
+  teacher   Teacher @relation(fields: [teacherId], references: [id])
+  subjectId Int
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([teacherId, subjectId])
+  @@index([schoolId])
+}
+
+// Sanction disciplinaire, saisie par un enseignant.
+model Sanction {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  type      String // AVERTISSEMENT | RETENUE | EXCLUSION
+  reason    String
+  date      DateTime
+  createdBy Int // id de l'enseignant
+  createdAt DateTime @default(now())
+
+  @@index([schoolId])
+}
+
+// Notification in-app destinée à un utilisateur (ex. parent prévenu d'une absence).
+model Notification {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  school    School    @relation(fields: [schoolId], references: [id])
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id])
+  type      String // ABSENCE | RETARD | ...
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([schoolId])
+  @@index([userId, readAt])
+}
+
+// « Fait » : l'élève (ou son parent) marque un devoir comme terminé.
+model HomeworkCompletion {
+  id         Int      @id @default(autoincrement())
+  schoolId   Int
+  school     School   @relation(fields: [schoolId], references: [id])
+  homeworkId Int
+  homework   Homework @relation(fields: [homeworkId], references: [id])
+  studentId  Int
+  student    Student  @relation(fields: [studentId], references: [id])
+  doneAt     DateTime @default(now())
+  markedBy   Int // id de l'utilisateur (élève ou parent)
+
+  @@unique([homeworkId, studentId])
+  @@index([schoolId])
+}
+
+// Un reçu par encaissement (une échéance peut être payée en plusieurs fois). Numérotation unique PAR école.
+model PaymentReceipt {
+  id           Int      @id @default(autoincrement())
+  schoolId     Int
+  school       School   @relation(fields: [schoolId], references: [id])
+  paymentId    Int
+  payment      Payment  @relation(fields: [paymentId], references: [id])
+  number       String // ex. REC-2026-0001
+  amount       Float // montant encaissé (TND)
+  method       String // ESPECES | CHEQUE | VIREMENT | CARTE
+  paidAt       DateTime
+  balanceAfter Float // reste à payer après cet encaissement
+  recordedBy   Int // id de l'administrateur qui a saisi l'encaissement
+  createdAt    DateTime @default(now())
+
+  @@unique([schoolId, number])
+  @@index([schoolId])
+}
+
+// Remise d'un devoir par un élève : UNE seule remise par élève et par devoir (renvoyer avant la date limite la remplace).
+model HomeworkSubmission {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int
+  school      School   @relation(fields: [schoolId], references: [id])
+  homeworkId  Int
+  homework    Homework @relation(fields: [homeworkId], references: [id])
+  studentId   Int
+  student     Student  @relation(fields: [studentId], references: [id])
+  fileName    String // nom d'origine du fichier
+  filePath    String // chemin privé : ecole/{schoolId}/remises/...
+  fileSize    Int
+  fileType    String // type MIME
+  submittedAt DateTime @default(now())
+  status      String   @default("REMIS") // REMIS (les envois après la date limite sont refusés)
+  createdBy   Int // id de l'utilisateur (l'élève) qui a remis
+
+  @@unique([homeworkId, studentId])
+  @@index([schoolId])
+}

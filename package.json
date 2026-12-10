@@ -1,0 +1,50 @@
+{
+  "name": "scolaris",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "prisma db seed",
+    "db:bloc2": "tsx prisma/seed-bloc2.ts",
+    "db:bloc3": "tsx prisma/seed-bloc3.ts",
+    "db:bloc3b": "tsx prisma/seed-bloc3b.ts",
+    "db:bloc3c": "tsx prisma/seed-bloc3c.ts",
+    "db:bloc4": "tsx prisma/seed-bloc4.ts",
+    "db:reset": "prisma db push --force-reset && prisma db seed"
+  },
+  "prisma": { "seed": "tsx prisma/seed.ts && tsx prisma/seed-bloc2.ts && tsx prisma/seed-bloc3.ts && tsx prisma/seed-bloc3b.ts && tsx prisma/seed-bloc3c.ts && tsx prisma/seed-bloc4.ts" },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@radix-ui/react-slot": "^1.1.0",
+    "bcryptjs": "^2.4.3",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^11.11.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "lucide-react": "^0.454.0",
+    "next": "14.2.18",
+    "next-auth": "^4.24.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.13.0",
+    "tailwind-merge": "^2.5.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.16.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "prisma": "^5.22.0",
+    "tailwindcss": "^3.4.14",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
