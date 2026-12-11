@@ -6,7 +6,8 @@ import path from "path";
  * Stockage privé des fichiers : <projet>/storage/ecole/{schoolId}/...
  * Ce dossier n'est PAS public : un fichier n'est servi que par une route qui vérifie l'accès.
  */
-const ROOT = path.join(process.cwd(), "storage");
+// En production, STORAGE_DIR choisit le stockage ; en local, dossier ./storage.
+const ROOT = process.env.STORAGE_DIR ?? path.join(process.cwd(), "storage");
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 Mo
 
 export const MIME: Record<string, string> = {

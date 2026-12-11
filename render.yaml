@@ -1,0 +1,26 @@
+# Déploiement de démonstration Scolaris sur Render.
+# Le plan gratuit utilise un système de fichiers éphémère : la base et les fichiers
+# de démo peuvent être réinitialisés après inactivité, redémarrage ou redéploiement.
+services:
+  - type: web
+    name: scolaris
+    runtime: node
+    plan: free
+    region: frankfurt # région la plus proche de la Tunisie / Europe
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: bash render-start.sh
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: DATABASE_URL
+        value: file:/tmp/scolaris/dev.db
+      - key: STORAGE_DIR
+        value: /tmp/scolaris/storage
+      - key: SHOW_DEMO
+        value: "true"
+      # À renseigner après création du service : https://<nom>.onrender.com
+      - key: NEXTAUTH_URL
+        sync: false
+      - key: NEXTAUTH_SECRET
+        generateValue: true

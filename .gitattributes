@@ -1,0 +1,4 @@
+# Sur Render (Linux), les scripts shell doivent garder des fins de ligne LF,
+# sinon « bash render-start.sh » échoue (\r: command not found) si le dépôt est
+# récupéré depuis Windows avec autocrlf.
+*.sh text eol=lf
