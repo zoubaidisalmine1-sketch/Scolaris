@@ -1,9 +1,32 @@
 export const PAYMENT_TYPES: Record<string, string> = {
   SCOLARITE: "Scolarité",
+  SCOLARITE_S1: "Scolarité — Semestre 1",
+  SCOLARITE_S2: "Scolarité — Semestre 2",
   CANTINE: "Cantine",
   TRANSPORT: "Transport",
   ACTIVITE: "Activité",
 };
+
+export const CHARGE_TYPES: Record<string, string> = {
+  SCOLARITE_S1: "Scolarité — Semestre 1",
+  SCOLARITE_S2: "Scolarité — Semestre 2",
+  SCOLARITE_BOTH: "Scolarité — Les deux semestres",
+  CANTINE: "Cantine",
+  TRANSPORT: "Transport",
+  ACTIVITE: "Activité",
+};
+
+export type TuitionSemester = "SCOLARITE_S1" | "SCOLARITE_S2";
+
+export function tuitionSemesterAmount(level: string, semester: TuitionSemester) {
+  const levelNumber = Number(/^\s*(\d+)/.exec(level)?.[1]);
+  if (!Number.isInteger(levelNumber) || levelNumber < 1) return null;
+  const base = semester === "SCOLARITE_S1" ? 500 : 400;
+  return base + (levelNumber - 1) * 100;
+}
+
+export const isTuitionPayment = (type: string) =>
+  type === "SCOLARITE" || type === "SCOLARITE_S1" || type === "SCOLARITE_S2";
 
 export const METHODS: Record<string, string> = {
   ESPECES: "Espèces",

@@ -28,11 +28,24 @@ export default async function AnnoncesPage({ searchParams }: { searchParams: { p
   if (user.role === "TEACHER") {
     const teacher = await db.teacher.findFirst({ where: { userId: uid } });
     const classIds = teacher ? await teacherClassIds(db, teacher.id) : [];
-    where = { OR: [{ target: "ECOLE" }, { authorId: uid }, { classId: { in: classIds } }] };
+    where = {
+      OR: [
+        { target: "ECOLE", audience: { in: ["TOUS", "ENSEIGNANTS"] } },
+        { authorId: uid },
+        { classId: { in: classIds }, audience: { in: ["TOUS", "ENSEIGNANTS"] } },
+      ],
+    };
   } else if (user.role !== "ADMIN") {
     const scope = await studentScope(user, db);
     const kids = scope ? await db.student.findMany({ where: scope, select: { classId: true } }) : [];
-    where = { OR: [{ target: "ECOLE" }, { classId: { in: kids.flatMap((k) => (k.classId ? [k.classId] : [])) } }] };
+    const allowedAudiences = user.role === "STUDENT" ? ["TOUS", "ELEVES"] : ["TOUS", "PARENTS"];
+    where = {
+      audience: { in: allowedAudiences },
+      OR: [
+        { target: "ECOLE" },
+        { classId: { in: kids.flatMap((k) => (k.classId ? [k.classId] : [])) } },
+      ],
+    };
   }
 
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
@@ -68,6 +81,14 @@ export default async function AnnoncesPage({ searchParams }: { searchParams: { p
                           <span className="font-semibold">{a.title}</span>
                           <Badge variant={a.target === "ECOLE" ? "primary" : "neutral"}>
                             {a.target === "ECOLE" ? "Toute l’école" : `Classe ${a.schoolClass?.name ?? ""}`}
+                            {" · "}
+                            {{
+                              TOUS: "Tous",
+                              ELEVES: "Élèves",
+                              PARENTS: "Parents",
+                              ENSEIGNANTS: "Enseignants",
+                              ADMINISTRATION: "Administration",
+                            }[a.audience] ?? "Tous"}
                           </Badge>
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">Par {a.author.name} · {formatDateTime(a.createdAt)}</p>

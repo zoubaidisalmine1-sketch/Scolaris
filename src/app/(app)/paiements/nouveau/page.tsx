@@ -10,19 +10,39 @@ export default async function NouvelleEcheance() {
   const { db } = await requireAdmin();
   const [classes, students] = await Promise.all([
     db.schoolClass.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { students: true } } } }),
-    db.student.findMany({ where: { status: "ACTIF", parentId: { not: null } }, include: { schoolClass: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }),
+    db.student.findMany({
+      where: { status: "ACTIF", parentId: { not: null } },
+      include: {
+        schoolClass: true,
+        enrollments: {
+          where: { status: "EN_ATTENTE" },
+          orderBy: { schoolYear: "desc" },
+          include: { schoolClass: true },
+        },
+      },
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    }),
   ]);
 
   return (
     <>
       <PageHeading
         title="Nouvelle échéance"
-        subtitle="Scolarité, cantine, transport ou activité, pour un élève ou pour toute une classe."
+        subtitle="Les montants des semestres de scolarité sont fixés selon le niveau. Un paiement partiel ou complet reste saisi manuellement par l’admin."
         actions={<Link href="/paiements" className={buttonVariants({ variant: "outline" })}>Retour aux paiements</Link>}
       />
       <ChargeForm
-        classes={classes.map((c) => ({ id: c.id, name: c.name, count: c._count.students }))}
-        students={students.map((s) => ({ id: s.id, label: `${s.lastName} ${s.firstName} — ${s.schoolClass?.name ?? "sans classe"}` }))}
+        classes={classes.map((c) => ({ id: c.id, name: c.name, level: c.level, count: c._count.students }))}
+        students={students.map((s) => {
+          const pendingClass = s.enrollments[0]?.schoolClass;
+          const schoolClass = s.schoolClass ?? pendingClass;
+          return {
+            id: s.id,
+            label: `${s.lastName} ${s.firstName} — ${schoolClass?.name ?? "sans classe"}`,
+            level: schoolClass?.level ?? null,
+            pendingLevels: s.enrollments.map((enrollment) => ({ schoolYear: enrollment.schoolYear, level: enrollment.schoolClass.level })),
+          };
+        })}
       />
     </>
   );

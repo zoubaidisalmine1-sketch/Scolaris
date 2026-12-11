@@ -103,6 +103,8 @@ function signatureMatches(ext: string, buf: Buffer) {
 /** Enregistre la remise d'un élève dans storage/ecole/{schoolId}/remises/ (jamais public). */
 export async function saveSubmissionFile(schoolId: number, file: File) {
   const ext = extOf(file.name);
+  const mimeType = SUBMISSION_MIME[ext];
+  if (!mimeType) return { error: "Format non accepté." } as const;
   const buf = Buffer.from(await file.arrayBuffer());
   if (!signatureMatches(ext, buf)) {
     return { error: "Le contenu du fichier ne correspond pas à son format." } as const;
@@ -111,7 +113,7 @@ export async function saveSubmissionFile(schoolId: number, file: File) {
   const abs = path.join(ROOT, rel);
   await mkdir(path.dirname(abs), { recursive: true });
   await writeFile(abs, buf);
-  return { relPath: rel, fileName: file.name.slice(0, 120), size: file.size, type: SUBMISSION_MIME[ext] } as const;
+  return { relPath: rel, fileName: file.name.slice(0, 120), size: file.size, type: mimeType } as const;
 }
 
 /** Lecture d'une remise : uniquement dans le dossier « remises » de l'école de la session. */

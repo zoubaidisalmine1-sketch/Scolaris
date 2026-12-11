@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Presentation, UsersRound, School, BookOpen, CalendarCheck,
   ClipboardList, NotebookPen, CalendarDays, Wallet, Megaphone, FileText, Settings,
-  Building2, FileCheck2, UserPlus, Clock, Gavel, CalendarClock, type LucideIcon,
+  Building2, FileCheck2, UserPlus, Clock, Gavel, CalendarClock, MessageSquare, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon; ready: boolean };
@@ -14,7 +14,7 @@ const ready = (label: string, href: string, icon: LucideIcon): NavItem => ({ lab
 export function navFor(role: string): NavGroup[] {
   switch (role) {
     case "SUPER_ADMIN":
-      return [{ items: [dash, soon("Écoles", "/ecoles", Building2), soon("Paramètres", "/parametres", Settings)] }];
+      return [{ items: [dash, ready("Écoles", "/ecoles", Building2)] }];
     case "ADMIN":
       return [
         { items: [dash] },
@@ -23,7 +23,7 @@ export function navFor(role: string): NavGroup[] {
           items: [
             ready("Élèves", "/eleves", Users),
             ready("Enseignants", "/enseignants", Presentation),
-            soon("Parents", "/parents", UsersRound),
+            ready("Parents", "/parents", UsersRound),
             ready("Classes", "/classes", School),
             ready("Matières", "/matieres", BookOpen),
             ready("Inscriptions", "/inscriptions", UserPlus),
@@ -47,7 +47,8 @@ export function navFor(role: string): NavGroup[] {
             ready("Calendrier", "/calendrier", CalendarDays), ready("Emploi du temps", "/emploi-du-temps", CalendarClock),
             ready("Paiements", "/paiements", Wallet),
             ready("Annonces", "/annonces", Megaphone),
-            soon("Paramètres", "/parametres", Settings),
+            ready("Messagerie", "/messagerie", MessageSquare),
+            ready("Paramètres", "/parametres", Settings),
           ],
         },
       ];
@@ -64,6 +65,7 @@ export function navFor(role: string): NavGroup[] {
             ready("Notes", "/notes", ClipboardList),
             ready("Contrôles", "/controles", FileCheck2),
             ready("Devoirs", "/devoirs", NotebookPen),
+            ready("Messagerie", "/messagerie", MessageSquare),
           ],
         },
         { items: [ready("Calendrier", "/calendrier", CalendarDays), ready("Emploi du temps", "/emploi-du-temps", CalendarClock), ready("Annonces", "/annonces", Megaphone)] },
@@ -101,6 +103,7 @@ export function navFor(role: string): NavGroup[] {
             ready("Absences", "/absences", CalendarCheck),
             ready("Retards", "/retards", Clock),
             ready("Sanctions", "/sanctions", Gavel),
+            ready("Messagerie", "/messagerie", MessageSquare),
           ],
         },
         { items: [ready("Calendrier", "/calendrier", CalendarDays), ready("Emploi du temps", "/emploi-du-temps", CalendarClock), ready("Annonces", "/annonces", Megaphone)] },

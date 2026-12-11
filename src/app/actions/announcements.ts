@@ -12,9 +12,8 @@ import { announcementSchema } from "@/lib/validations/announcement";
 
 /**
  * Publication d'une annonce.
- * - Admin : toute l'école ou une classe.
- * - Enseignant : uniquement une de SES classes.
- * Les parents et élèves concernés reçoivent une notification.
+ * L’administration choisit la portée et le groupe de destinataires.
+ * L’enseignant publie uniquement pour ses classes, aux élèves et/ou parents.
  */
 export async function saveAnnouncement(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireSession();
@@ -28,6 +27,12 @@ export async function saveAnnouncement(_prev: FormState, formData: FormData): Pr
   const parsed = announcementSchema.safeParse(raw);
   if (!parsed.success) return zodErrors(parsed.error, raw);
   const d = parsed.data;
+  const audiencesForRole = user.role === "ADMIN"
+    ? ["TOUS", "ELEVES", "PARENTS", "ENSEIGNANTS", "ADMINISTRATION"]
+    : ["TOUS", "ELEVES", "PARENTS"];
+  if (!audiencesForRole.includes(d.audience)) {
+    return fail("Vous ne pouvez pas sélectionner ce groupe de destinataires.", { audience: ["Choix non autorisé."] }, raw);
+  }
 
   const classId = d.target === "ECOLE" ? null : Number(d.target.split("-")[1]);
 
@@ -47,19 +52,56 @@ export async function saveAnnouncement(_prev: FormState, formData: FormData): Pr
 
   const authorId = Number(user.id);
   const announcement = await db.announcement.create({
-    data: { schoolId, authorId, title: d.title, content: d.content, target: classId == null ? "ECOLE" : "CLASSE", classId },
+    data: {
+      schoolId, authorId, title: d.title, content: d.content,
+      target: classId == null ? "ECOLE" : "CLASSE", audience: d.audience, classId,
+    },
   });
 
-  // Destinataires : toute l'école, ou les élèves de la classe et leurs parents.
+  const roleForAudience: Record<string, string[]> = {
+    ELEVES: ["STUDENT"],
+    PARENTS: ["PARENT"],
+    ENSEIGNANTS: ["TEACHER"],
+    ADMINISTRATION: ["ADMIN"],
+  };
   let recipients: number[];
   if (classId == null) {
-    recipients = (await db.user.findMany({ where: { active: true, id: { not: authorId } }, select: { id: true } })).map((u) => u.id);
+    const roles = d.audience === "TOUS" ? ["ADMIN", "TEACHER", "PARENT", "STUDENT"] : roleForAudience[d.audience];
+    recipients = (await db.user.findMany({
+      where: { active: true, id: { not: authorId }, role: { in: roles } },
+      select: { id: true },
+    })).map((u) => u.id);
   } else {
-    const students = await db.student.findMany({
-      where: { classId, status: "ACTIF" },
-      select: { userId: true, parent: { select: { userId: true } } },
+    const ids = new Set<number>();
+    if (d.audience === "TOUS" || d.audience === "ELEVES") {
+      const students = await db.student.findMany({
+        where: { classId, status: "ACTIF" },
+        select: { userId: true },
+      });
+      students.forEach((s) => ids.add(s.userId));
+    }
+    if (d.audience === "TOUS" || d.audience === "PARENTS") {
+      const students = await db.student.findMany({
+        where: { classId, status: "ACTIF", parentId: { not: null } },
+        select: { parent: { select: { userId: true } } },
+      });
+      students.forEach((s) => { if (s.parent) ids.add(s.parent.userId); });
+    }
+    if (d.audience === "ENSEIGNANTS") {
+      const assignments = await db.teacherAssignment.findMany({ where: { classId }, select: { teacherId: true } });
+      const teacherIds = Array.from(new Set(assignments.map((a) => a.teacherId)));
+      const teachers = await db.teacher.findMany({ where: { id: { in: teacherIds } }, select: { userId: true } });
+      teachers.forEach((t) => ids.add(t.userId));
+    }
+    if (d.audience === "ADMINISTRATION") {
+      const admins = await db.user.findMany({ where: { active: true, role: "ADMIN" }, select: { id: true } });
+      admins.forEach((admin) => ids.add(admin.id));
+    }
+    const activeUsers = await db.user.findMany({
+      where: { id: { in: Array.from(ids), not: authorId }, active: true },
+      select: { id: true },
     });
-    recipients = Array.from(new Set(students.flatMap((s) => [s.userId, ...(s.parent ? [s.parent.userId] : [])]))).filter((id) => id !== authorId);
+    recipients = activeUsers.map((recipient) => recipient.id);
   }
 
   const preview = d.content.length > 140 ? `${d.content.slice(0, 137)}…` : d.content;
@@ -68,7 +110,10 @@ export async function saveAnnouncement(_prev: FormState, formData: FormData): Pr
   }));
   await notify(db, schoolId, items);
 
-  await logAudit({ db, schoolId, userId: user.id, action: "ANNONCE_PUBLIEE", entity: "Announcement", entityId: announcement.id, meta: { destinataires: recipients.length } });
+  await logAudit({
+    db, schoolId, userId: user.id, action: "ANNONCE_PUBLIEE", entity: "Announcement",
+    entityId: announcement.id, meta: { destinataires: recipients.length, audience: d.audience },
+  });
   revalidatePath("/annonces");
   revalidatePath("/notifications");
   redirect("/annonces");

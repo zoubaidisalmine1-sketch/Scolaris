@@ -13,7 +13,7 @@ import { Table, Th, Td, EmptyRow } from "@/components/common/table";
 import { AttendanceBadge } from "@/components/attendance/badges";
 import { StatGrid } from "./stat-grid";
 
-type SessionUser = { id: string; role: string; schoolId: number | null };
+type SessionUser = { id: string; role: string; schoolId: number | null; name?: string | null };
 
 export async function TeacherDashboard({ user }: { user: SessionUser }) {
   if (user.schoolId == null || user.role !== "TEACHER") notFound();
@@ -25,7 +25,7 @@ export async function TeacherDashboard({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <PageHeading title="Tableau de bord" subtitle={`Vos classes · ${d.trimesterLabel}`} />
+      <PageHeading title={`Bonjour, ${user.name?.trim().split(/\s+/)[0] || "Enseignant"}`} subtitle={`${formatDate(new Date())} · Vos classes · ${d.trimesterLabel}`} />
 
       <StatGrid
         items={[

@@ -21,7 +21,7 @@ import { PaymentStatusBadge } from "@/components/payments/status-badge";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 15;
 
-type SP = { q?: string; type?: string; statut?: string; classe?: string; eleve?: string; page?: string; cree?: string; ignores?: string };
+type SP = { q?: string; type?: string; statut?: string; classe?: string; eleve?: string; page?: string; cree?: string; ignores?: string; doublons?: string };
 
 export default async function PaiementsPage({ searchParams }: { searchParams: SP }) {
   const user = await requireSession();
@@ -96,6 +96,7 @@ export default async function PaiementsPage({ searchParams }: { searchParams: SP
 
   const created = Number(searchParams.cree) || 0;
   const ignored = Number(searchParams.ignores) || 0;
+  const duplicates = Number(searchParams.doublons) || 0;
 
   return (
     <>
@@ -109,6 +110,7 @@ export default async function PaiementsPage({ searchParams }: { searchParams: SP
         <p role="status" className="mb-4 rounded-xl bg-success/10 px-3 py-2.5 text-sm text-success-foreground">
           {created} échéance{created > 1 ? "s" : ""} créée{created > 1 ? "s" : ""}.
           {ignored > 0 && ` ${ignored} élève(s) ignoré(s) car sans parent rattaché.`}
+          {duplicates > 0 && ` ${duplicates} échéance(s) ignorée(s) car déjà créée(s).`}
         </p>
       )}
 

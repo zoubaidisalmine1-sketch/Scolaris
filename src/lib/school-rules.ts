@@ -1,20 +1,58 @@
 import type { ScopedDb } from "./scoped-db";
+import { remaining } from "./payments";
 
 /** Vérifie qu'il reste une place dans la classe. Renvoie un message d'erreur, ou null si tout va bien. */
 export async function checkClassRoom(
-  db: Pick<ScopedDb, "schoolClass" | "student">,
+  db: Pick<ScopedDb, "schoolClass" | "student" | "enrollment">,
   classId: number,
-  excludeStudentId?: number
+  excludeStudentId: number | undefined,
+  schoolYear: string
 ): Promise<string | null> {
   const c = await db.schoolClass.findFirst({ where: { id: classId } });
   if (!c) return "Classe introuvable.";
-  const n = await db.student.count({
-    where: { classId, ...(excludeStudentId ? { id: { not: excludeStudentId } } : {}) },
-  });
-  if (n >= c.capacity) {
-    return `La classe ${c.name} est complète (${n}/${c.capacity}). Augmentez sa capacité ou choisissez une autre classe.`;
+  const [students, pendingEnrollments] = await Promise.all([
+    db.student.count({
+      where: {
+        classId,
+        ...(excludeStudentId ? { id: { not: excludeStudentId } } : {}),
+        NOT: { enrollments: { some: { schoolYear, status: "EN_ATTENTE" } } },
+      },
+    }),
+    db.enrollment.count({
+      where: {
+        classId,
+        schoolYear,
+        status: "EN_ATTENTE",
+        ...(excludeStudentId ? { studentId: { not: excludeStudentId } } : {}),
+      },
+    }),
+  ]);
+  const occupied = students + pendingEnrollments;
+  if (occupied >= c.capacity) {
+    return `La classe ${c.name} est complète (${occupied}/${c.capacity}). Augmentez sa capacité ou choisissez une autre classe.`;
   }
   return null;
+}
+
+export async function hasPaidTuitionInstallment(
+  db: Pick<ScopedDb, "payment">,
+  studentId: number,
+  schoolYear: string
+) {
+  const [startYear, endYear] = schoolYear.split("-").map(Number);
+  // Les paiements n'ont pas d'année scolaire propre ; la période est rattachée par date (août à août).
+  const installments = await db.payment.findMany({
+    where: {
+      studentId,
+      type: { in: ["SCOLARITE", "SCOLARITE_S1", "SCOLARITE_S2"] },
+      dueDate: {
+        gte: new Date(Date.UTC(startYear, 7, 1)),
+        lt: new Date(Date.UTC(endYear, 7, 1)),
+      },
+    },
+    select: { amount: true, paidAmount: true },
+  });
+  return installments.some((installment) => remaining(installment) === 0);
 }
 
 /** Garde l'inscription de l'année en cours alignée sur la classe actuelle de l'élève. */

@@ -12,9 +12,15 @@ import { Field } from "./field";
 import { FormBanner } from "./form-banner";
 import { SubmitButton } from "./submit-button";
 
-export function AnnouncementForm({ targets }: { targets: { value: string; label: string }[] }) {
+export function AnnouncementForm({
+  targets,
+  audiences,
+}: {
+  targets: { value: string; label: string }[];
+  audiences: { value: string; label: string }[];
+}) {
   const [state, action] = useFormState(saveAnnouncement, {} as FormState);
-  const { v, e } = pick(state, { title: "", content: "", target: "" });
+  const { v, e } = pick(state, { title: "", content: "", target: "", audience: "TOUS" });
 
   return (
     <Card>
@@ -23,10 +29,20 @@ export function AnnouncementForm({ targets }: { targets: { value: string; label:
           <FormBanner state={state} />
 
           <div className="grid gap-4">
-            <Field label="Destinataires" htmlFor="target" error={e("target")} hint="Les parents et les élèves concernés reçoivent une notification.">
+            <Field label="Portée" htmlFor="target" error={e("target")}>
               <Select id="target" name="target" defaultValue={v("target")}>
                 <option value="">Choisir…</option>
                 {targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </Select>
+            </Field>
+            <Field
+              label="Qui reçoit l’annonce ?"
+              htmlFor="audience"
+              error={e("audience")}
+              hint="Pour une classe, « Tous » inclut les élèves et leurs parents. Pour toute l’école, il inclut tous les comptes de l’établissement."
+            >
+              <Select id="audience" name="audience" defaultValue={v("audience")}>
+                {audiences.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
               </Select>
             </Field>
             <Field label="Titre" htmlFor="title" error={e("title")}>

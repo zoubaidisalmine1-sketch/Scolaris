@@ -19,7 +19,7 @@ export default async function NouvelleInscription() {
     <>
       <PageHeading
         title="Nouvelle inscription"
-        subtitle="Inscrivez un élève dans une classe pour une année scolaire."
+        subtitle="Une nouvelle inscription commence en attente et passe automatiquement à « Inscrit » après le paiement complet d’une échéance de scolarité correspondant à un semestre."
         actions={<Link href="/inscriptions" className={buttonVariants({ variant: "outline" })}>Retour à la liste</Link>}
       />
       <EnrollmentForm

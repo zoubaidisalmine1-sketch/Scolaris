@@ -19,7 +19,7 @@ import { SubmitWorkForm } from "@/components/homework/submit-work-form";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 15;
-const STATUS_VARIANT = { A_FAIRE: "primary", REMIS: "success", FAIT: "success", EN_RETARD: "danger" } as const;
+const STATUS_VARIANT = { A_FAIRE: "primary", REMIS: "primary", FAIT: "success", EN_RETARD: "danger" } as const;
 const STATUSES = ["A_FAIRE", "REMIS", "FAIT", "EN_RETARD"];
 
 export default async function DevoirsPage({ searchParams }: { searchParams: { classe?: string; eleve?: string; statut?: string; page?: string } }) {
@@ -86,9 +86,15 @@ export default async function DevoirsPage({ searchParams }: { searchParams: { cl
           <Card><CardContent><p className="py-8 text-center text-sm text-muted-foreground">Aucun devoir à afficher.</p></CardContent></Card>
         ) : (
           <ul className="space-y-3">
-            {rows.map(({ h, sub, status }) => (
+            {rows.map(({ h, sub, status }) => {
+              const deadline = deadlineOf(h.dueDate, h.dueTime);
+              const remainingMs = deadline.getTime() - Date.now();
+              const totalMs = Math.max(1, deadline.getTime() - h.createdAt.getTime());
+              const remainingPercent = Math.max(0, Math.min(100, Math.round((remainingMs / totalMs) * 100)));
+              const remainingDays = Math.ceil(remainingMs / 86400000);
+              return (
               <li key={h.id}>
-                <Card>
+                <Card className="transition-shadow duration-200 hover:shadow-md">
                   <CardContent>
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">
@@ -99,6 +105,20 @@ export default async function DevoirsPage({ searchParams }: { searchParams: { cl
                         <p className="mt-1 text-sm text-muted-foreground">
                           {h.subject.name} · {h.teacher.user.name} · date limite : {formatDeadline(h.dueDate, h.dueTime)}
                         </p>
+                        <div className="mt-4 max-w-md">
+                          <div className="mb-1.5 flex justify-between text-xs">
+                            <span className="font-medium text-muted-foreground">Temps restant</span>
+                            <span className={remainingMs <= 0 ? "font-semibold text-danger-foreground" : remainingDays <= 2 ? "font-semibold text-accent-foreground" : "font-semibold text-primary"}>
+                              {remainingMs <= 0 ? "Échéance passée" : `${remainingDays} j restant${remainingDays > 1 ? "s" : ""}`}
+                            </span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Temps restant pour ${h.title}`} aria-valuenow={remainingPercent} aria-valuemin={0} aria-valuemax={100}>
+                            <div
+                              className={`h-full rounded-full transition-[width] ${remainingMs <= 0 ? "bg-danger" : remainingDays <= 2 ? "bg-accent" : "bg-primary"}`}
+                              style={{ width: `${remainingPercent}%` }}
+                            />
+                          </div>
+                        </div>
                         <p className="mt-2 whitespace-pre-line text-sm">{h.instructions}</p>
                         {h.filePath && (
                           <a href={`/api/fichiers/devoirs/${h.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -144,7 +164,8 @@ export default async function DevoirsPage({ searchParams }: { searchParams: { cl
                   </CardContent>
                 </Card>
               </li>
-            ))}
+            );
+            })}
           </ul>
         )}
       </>

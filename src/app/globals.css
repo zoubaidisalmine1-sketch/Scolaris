@@ -2,34 +2,167 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================
+   Scolaris — Design system « Ink & Iris »
+   Encre profonde + iris comme signature, neutres chaleureux,
+   un accent cuivré utilisé avec parcimonie. Sobre et unique.
+   ========================================================= */
 @layer base {
   :root {
-    --background: 240 20% 98.5%;
-    --foreground: 240 10% 10%;
+    /* Neutres chaleureux (papier) */
+    --background: 40 24% 98%;
+    --foreground: 222 30% 11%;
     --card: 0 0% 100%;
-    --muted: 240 8% 96%;
-    --muted-foreground: 240 4% 42%;
-    --border: 240 6% 90%;
-    --input: 240 6% 84%;
-    --ring: 243 75% 59%;
+    --muted: 34 16% 96%;
+    --muted-foreground: 222 12% 45%;
+    --border: 32 16% 89%;
+    --input: 32 14% 86%;
+    --ring: 245 58% 58%;
 
-    /* Palette de marque */
-    --primary: 243 75% 59%;            /* #4F46E5 */
+    /* Signature : iris */
+    --primary: 245 58% 58%;            /* #5B5BD6 */
     --primary-foreground: 0 0% 100%;
-    --success: 160 84% 39%;            /* #10B981 */
-    --success-foreground: 161 94% 24%; /* texte lisible sur fond teinté */
-    --warning: 38 92% 50%;             /* #F59E0B */
-    --warning-foreground: 32 95% 30%;
-    --danger: 0 84% 60%;               /* #EF4444 */
+    --iris-strong: 245 52% 48%;
+
+    /* Accent secondaire : cuivre (usage rare) */
+    --accent: 24 94% 54%;              /* #F26D2B */
+    --accent-foreground: 24 90% 24%;
+
+    /* Sémantique */
+    --success: 160 74% 36%;            /* #0F9D6A */
+    --success-foreground: 160 80% 26%;
+    --warning: 32 90% 46%;             /* #D97706 */
+    --warning-foreground: 28 92% 30%;
+    --danger: 0 72% 51%;               /* #DC2626 */
     --danger-foreground: 0 72% 42%;
+
+    /* Surfaces encre (sidebar, bandeaux) */
+    --ink: 224 34% 9%;
+    --ink-2: 224 28% 13%;
+    --ink-foreground: 220 22% 93%;
+    --ink-muted: 220 14% 62%;
+    --ink-border: 222 20% 20%;
   }
 
   * { border-color: hsl(var(--border)); }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    background: hsl(var(--background));
+    background-color: hsl(var(--background));
+    /* Texture de fond : deux nappes très douces + trame discrète (statique). */
+    background-image:
+      radial-gradient(52rem 34rem at 0% -12%, hsl(var(--primary) / 0.06), transparent 60%),
+      radial-gradient(44rem 32rem at 100% -8%, hsl(var(--accent) / 0.05), transparent 58%);
+    background-attachment: fixed;
     color: hsl(var(--foreground));
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.2);
+  }
+
+  /* Barre de défilement discrète et arrondie */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.32);
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   Fond d'ambiance — statique, sans animation
+   Deux nappes de couleur très diffuses + trame pointillée.
+   ========================================================= */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.28;
+}
+.aurora-blob--1 {
+  width: 42rem;
+  height: 42rem;
+  top: -16rem;
+  left: -12rem;
+  background: radial-gradient(circle at 30% 30%, hsl(var(--primary) / 0.55), transparent 70%);
+}
+.aurora-blob--2 {
+  width: 34rem;
+  height: 34rem;
+  top: -10rem;
+  right: -10rem;
+  background: radial-gradient(circle at 60% 40%, hsl(var(--accent) / 0.4), transparent 70%);
+}
+.aurora-blob--3 {
+  display: none;
+}
+.aurora-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(hsl(var(--foreground) / 0.05) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 0%, #000, transparent 72%);
+}
+
+/* =========================================================
+   Surfaces & utilitaires
+   ========================================================= */
+
+/* Fine ligne lumineuse en haut d'une carte (au lieu d'un dégradé plein). */
+.top-highlight {
+  position: relative;
+}
+.top-highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.45), transparent);
+}
+
+/* Bordure iris douce, sans animation. */
+.ring-iris {
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.18), 0 20px 48px -24px hsl(var(--primary) / 0.4);
+}
+
+/* Garde-fou : les anciens usages « sheen / bg-pan / ring-glow » restent inertes
+   pour éviter tout effet clinquant résiduel. */
+.sheen::after { content: none; }
+.bg-pan { animation: none; }
+.glow-primary { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2), 0 14px 34px -14px hsl(var(--primary) / 0.42); }
+.ring-glow::before { content: none; }

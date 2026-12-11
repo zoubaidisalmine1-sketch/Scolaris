@@ -17,7 +17,7 @@ export default async function NouvelEleve() {
     <>
       <PageHeading
         title="Nouvel élève"
-        subtitle="Un compte de connexion est créé en même temps que le dossier."
+        subtitle="Rattachez un parent. Si vous choisissez une classe, l’inscription démarrera en attente et sera confirmée après le paiement complet d’une échéance de scolarité."
         actions={<Link href="/eleves" className={buttonVariants({ variant: "outline" })}>Retour à la liste</Link>}
       />
       <StudentForm

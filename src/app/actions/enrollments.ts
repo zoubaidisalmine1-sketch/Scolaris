@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminAction } from "@/lib/guards";
 import { logAudit } from "@/lib/audit";
-import { checkClassRoom } from "@/lib/school-rules";
+import { checkClassRoom, hasPaidTuitionInstallment } from "@/lib/school-rules";
 import { currentSchoolYear } from "@/lib/school-year";
 import { fail, formToObject, zodErrors, type FormState } from "@/lib/form-state";
 import { enrollmentSchema } from "@/lib/validations/enrollment";
@@ -29,17 +29,22 @@ export async function saveEnrollment(_prev: FormState, formData: FormData): Prom
   const existing = d.id ? await db.enrollment.findFirst({ where: { id: d.id } }) : null;
   if (d.id && !existing) return fail("Inscription introuvable.", undefined, raw);
 
+  if (d.status !== "ANNULE") {
+    const capacityError = await checkClassRoom(db, d.classId, d.studentId, d.schoolYear);
+    if (capacityError) return fail(capacityError, { classId: [capacityError] }, raw);
+  }
+
+  if (d.status === "INSCRIT" && !(await hasPaidTuitionInstallment(db, d.studentId, d.schoolYear))) {
+    const msg = "Une échéance de scolarité correspondant à un semestre doit être entièrement réglée avant de marquer l’élève comme inscrit.";
+    return fail(msg, { status: [msg] }, raw);
+  }
+
   const duplicate = await db.enrollment.findFirst({
     where: { studentId: d.studentId, schoolYear: d.schoolYear, ...(d.id ? { id: { not: d.id } } : {}) },
   });
   if (duplicate) {
     const msg = `Cet élève a déjà une inscription pour ${d.schoolYear}. Modifiez-la depuis la liste.`;
     return fail(msg, { studentId: [msg] }, raw);
-  }
-
-  if (d.status === "INSCRIT") {
-    const msg = await checkClassRoom(db, d.classId, d.studentId);
-    if (msg) return fail(msg, { classId: [msg] }, raw);
   }
 
   const isCurrentYear = d.schoolYear === currentSchoolYear();
@@ -58,7 +63,10 @@ export async function saveEnrollment(_prev: FormState, formData: FormData): Prom
     if (isCurrentYear) {
       if (d.status === "INSCRIT") {
         await tx.student.update({ where: { id: student.id }, data: { classId: d.classId, schoolYear: d.schoolYear } });
-      } else if (d.status === "ANNULE" && (student.classId === d.classId || student.classId === existing?.classId)) {
+      } else if (
+        (d.status === "EN_ATTENTE" || d.status === "ANNULE") &&
+        (student.classId === d.classId || student.classId === existing?.classId)
+      ) {
         await tx.student.update({ where: { id: student.id }, data: { classId: null } });
       }
     }

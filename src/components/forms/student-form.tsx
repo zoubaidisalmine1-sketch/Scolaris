@@ -68,7 +68,14 @@ export function StudentForm({ classes, parents, student }: Props) {
                 <option value="M">Garçon</option>
               </Select>
             </Field>
-            <Field label="Classe" htmlFor="classId" error={e("classId")} hint="Une inscription pour l’année en cours est créée automatiquement.">
+            <Field
+              label="Classe"
+              htmlFor="classId"
+              error={e("classId")}
+              hint={student
+                ? "L’affectation à une classe est possible après paiement complet d’une échéance de scolarité."
+                : "Choisissez une classe pour créer une inscription en attente. Sans classe, seul le dossier de l’élève sera créé."}
+            >
               <Select id="classId" name="classId" defaultValue={v("classId")}>
                 <option value="">Aucune classe</option>
                 {classes.map((c) => (

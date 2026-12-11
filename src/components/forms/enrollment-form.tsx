@@ -26,7 +26,7 @@ export function EnrollmentForm({ students, classes, years, defaultYear, today, e
   const { v, e } = pick(state, {
     studentId: enrollment ? String(enrollment.studentId) : "", classId: enrollment ? String(enrollment.classId) : "",
     schoolYear: enrollment?.schoolYear ?? defaultYear, enrolledAt: enrollment?.enrolledAt ?? today,
-    status: enrollment?.status ?? "INSCRIT",
+    status: enrollment?.status ?? "EN_ATTENTE",
   });
 
   return (
@@ -35,6 +35,11 @@ export function EnrollmentForm({ students, classes, years, defaultYear, today, e
         <form action={action} className="space-y-6" noValidate>
           {enrollment && <input type="hidden" name="id" value={enrollment.id} />}
           <FormBanner state={state} />
+          <p className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+            Pour passer au statut « Inscrit », au moins une échéance de scolarité correspondant à un semestre doit être entièrement payée par l’admin dans{" "}
+            <Link href="/paiements" className="font-semibold text-primary underline-offset-4 hover:underline">Paiements</Link>.
+            Sans paiement, choisissez « En attente ».
+          </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Élève" htmlFor="studentId" error={e("studentId")} className="sm:col-span-2">

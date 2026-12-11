@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import { scopedDb } from "@/lib/scoped-db";
 import { studentScope } from "@/lib/student-access";
 import { loadStudentDashboard } from "@/lib/dashboard-data";
+import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { PageHeading } from "@/components/common/page-heading";
 import { StudentSummary } from "./student-summary";
 
-type SessionUser = { id: string; role: string; schoolId: number | null; schoolName: string | null };
+type SessionUser = { id: string; role: string; schoolId: number | null; schoolName: string | null; name?: string | null };
 
 /**
  * Tableau de bord d'un parent : UNIQUEMENT ses enfants (parentId = lui, via studentScope),
@@ -26,7 +27,7 @@ export async function ParentDashboard({ user, searchParams }: { user: SessionUse
   if (kids.length === 0) {
     return (
       <>
-        <PageHeading title="Tableau de bord" subtitle="Suivi de vos enfants." />
+        <PageHeading title={`Bonjour, ${user.name?.trim().split(/\s+/)[0] || "Parent"}`} subtitle={`${formatDate(new Date())} · Suivi de vos enfants.`} />
         <Card><CardContent><p className="py-10 text-center text-sm text-muted-foreground">Aucun enfant n’est rattaché à votre compte. Contactez l’administration de l’école.</p></CardContent></Card>
       </>
     );
@@ -38,7 +39,7 @@ export async function ParentDashboard({ user, searchParams }: { user: SessionUse
 
   return (
     <>
-      <PageHeading title="Tableau de bord" subtitle={`Suivi de ${data.student.name}${data.student.className ? ` · classe ${data.student.className}` : ""}`} />
+      <PageHeading title={`Bonjour, ${user.name?.trim().split(/\s+/)[0] || "Parent"}`} subtitle={`${formatDate(new Date())} · Suivi de ${data.student.name}${data.student.className ? ` · classe ${data.student.className}` : ""}`} />
 
       {kids.length > 1 && (
         <Card className="mb-4">

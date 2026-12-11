@@ -3,7 +3,7 @@ import { decimal, reqDate, reqId } from "./common";
 
 export const chargeSchema = z.object({
   target: z.string().regex(/^(ELEVE|CLASSE)-\d+$/, "Choisissez un élève ou une classe."),
-  type: z.enum(["SCOLARITE", "CANTINE", "TRANSPORT", "ACTIVITE"], { errorMap: () => ({ message: "Choisissez le type de paiement." }) }),
+  type: z.enum(["SCOLARITE", "SCOLARITE_S1", "SCOLARITE_S2", "SCOLARITE_BOTH", "CANTINE", "TRANSPORT", "ACTIVITE"], { errorMap: () => ({ message: "Choisissez le type de paiement." }) }),
   amount: decimal(1, 100000, "Le montant doit être compris entre 1 et 100 000 TND."),
   dueDate: reqDate,
 });

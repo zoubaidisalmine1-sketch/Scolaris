@@ -8,11 +8,41 @@ import { requireTeacherAction } from "@/lib/teacher-guards";
 import { studentScope } from "@/lib/student-access";
 import { logAudit } from "@/lib/audit";
 import { deleteUpload, saveUpload, validateUpload } from "@/lib/storage";
-import { deadlineOf } from "@/lib/homework";
+import { deadlineOf, formatDeadline } from "@/lib/homework";
 import { fail, formToObject, zodErrors, type FormState } from "@/lib/form-state";
 import { homeworkSchema } from "@/lib/validations/homework";
+import { notify } from "@/lib/notify";
 
 const FUTURE = "La date limite doit être dans le futur.";
+
+async function notifyClassRecipients(
+  db: Awaited<ReturnType<typeof scopedDb>>,
+  schoolId: number,
+  classId: number,
+  hwId: number,
+  title: string,
+  message: string,
+  link: string | undefined = `/devoirs/${hwId}`,
+) {
+  const students = await db.student.findMany({
+    where: { classId, status: "ACTIF" },
+    include: { user: true, parent: { include: { user: true } } },
+  });
+
+  const recipientIds = new Set<number>();
+  for (const student of students) {
+    recipientIds.add(student.userId);
+    if (student.parent?.userId) recipientIds.add(student.parent.userId);
+  }
+
+  await notify(db, schoolId, [...recipientIds].map((userId) => ({
+    userId,
+    type: "DEVOIR",
+    link,
+    title,
+    message,
+  })));
+}
 
 /**
  * Création / modification d'un devoir. SEUL l'enseignant (de la classe et de la matière) peut publier un devoir.
@@ -38,8 +68,13 @@ export async function saveHomework(_prev: FormState, formData: FormData): Promis
     const hw = await db.homework.findFirst({ where: { id: d.id, teacherId: teacher.id } }); // uniquement MES devoirs
     if (!hw) return fail("Devoir introuvable ou publié par un autre enseignant.", undefined, raw);
 
-    const changed = +deadline !== +deadlineOf(hw.dueDate, hw.dueTime);
-    if (changed && deadline <= new Date()) return fail(FUTURE, { dueDate: [FUTURE] }, raw);
+    const changedDeadline = +deadline !== +deadlineOf(hw.dueDate, hw.dueTime);
+    const changedFile = !!file || (!!d.removeFile && !!hw.fileName);
+    const changed = changedDeadline
+      || hw.title !== d.title
+      || hw.instructions !== d.instructions
+      || changedFile;
+    if (changedDeadline && deadline <= new Date()) return fail(FUTURE, { dueDate: [FUTURE] }, raw);
 
     let fileData: { fileName: string | null; filePath: string | null; fileSize: number | null } | undefined;
     if (file) {
@@ -56,9 +91,21 @@ export async function saveHomework(_prev: FormState, formData: FormData): Promis
     if (fileData) await deleteUpload(hw.filePath); // l'ancien fichier n'est plus référencé
 
     await logAudit({ db, schoolId, userId: user.id, action: "DEVOIR_MODIFIE", entity: "Homework", entityId: hw.id });
+    if (changed) {
+      await notifyClassRecipients(
+        db,
+        schoolId,
+        hw.classId,
+        hw.id,
+        `Devoir modifié : ${d.title}`,
+        `Nouvelle date limite : ${formatDeadline(d.dueDate, d.dueTime)}.`,
+      );
+    }
     revalidatePath("/devoirs");
     revalidatePath(`/devoirs/${hw.id}`);
     revalidatePath("/calendrier");
+    revalidatePath("/notifications", "layout");
+    revalidatePath("/", "layout");
     redirect("/devoirs");
   }
 
@@ -78,6 +125,14 @@ export async function saveHomework(_prev: FormState, formData: FormData): Promis
       },
     });
     await logAudit({ db, schoolId, userId: user.id, action: "DEVOIR_CREE", entity: "Homework", entityId: hw.id });
+    await notifyClassRecipients(
+      db,
+      schoolId,
+      classId,
+      hw.id,
+      `Nouveau devoir : ${d.title}`,
+      `Date limite : ${formatDeadline(d.dueDate, d.dueTime)}.`,
+    );
   } catch (e) {
     await deleteUpload(saved?.relPath);
     throw e;
@@ -85,6 +140,8 @@ export async function saveHomework(_prev: FormState, formData: FormData): Promis
 
   revalidatePath("/devoirs");
   revalidatePath("/calendrier");
+  revalidatePath("/notifications", "layout");
+  revalidatePath("/", "layout");
   redirect("/devoirs");
 }
 
@@ -108,8 +165,19 @@ export async function deleteHomework(formData: FormData): Promise<void> {
   await deleteUpload(hw.filePath);
 
   await logAudit({ db, schoolId, userId: user.id, action: "DEVOIR_SUPPRIME", entity: "Homework", entityId: id });
+  await notifyClassRecipients(
+    db,
+    schoolId,
+    hw.classId,
+    hw.id,
+    `Devoir supprimé : ${hw.title}`,
+    `Ce devoir a été retiré par l’enseignant.`,
+    undefined,
+  );
   revalidatePath("/devoirs");
   revalidatePath("/calendrier");
+  revalidatePath("/notifications", "layout");
+  revalidatePath("/", "layout");
 }
 
 /** « Fait / À faire » : l'élève (pour lui) ou le parent (pour SES enfants) marque l'avancement d'un devoir. */

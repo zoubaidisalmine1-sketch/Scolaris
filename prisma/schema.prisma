@@ -42,6 +42,8 @@ model School {
   homeworkCompletions HomeworkCompletion[]
   paymentReceipts PaymentReceipt[]
   homeworkSubmissions HomeworkSubmission[]
+  directConversations DirectConversation[]
+  directMessages DirectMessage[]
 }
 
 model User {
@@ -61,6 +63,9 @@ model User {
   announcements Announcement[]
   auditLogs     AuditLog[]
   notifications Notification[]
+  conversationsAsUserA DirectConversation[] @relation("DirectConversationUserA")
+  conversationsAsUserB DirectConversation[] @relation("DirectConversationUserB")
+  directMessagesSent   DirectMessage[]      @relation("DirectMessageSender")
 
   @@index([schoolId])
 }
@@ -326,6 +331,7 @@ model Announcement {
   title       String
   content     String
   target      String // ECOLE | CLASSE
+  audience    String       @default("TOUS") // TOUS | ELEVES | PARENTS | ENSEIGNANTS | ADMINISTRATION
   classId     Int?
   schoolClass SchoolClass? @relation(fields: [classId], references: [id])
   createdAt   DateTime     @default(now())
@@ -449,6 +455,39 @@ model Notification {
 
   @@index([schoolId])
   @@index([userId, readAt])
+}
+
+model DirectConversation {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  userAId   Int
+  userA     User     @relation("DirectConversationUserA", fields: [userAId], references: [id])
+  userBId   Int
+  userB     User     @relation("DirectConversationUserB", fields: [userBId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  DirectMessage[]
+
+  @@unique([schoolId, userAId, userBId])
+  @@index([schoolId, userAId])
+  @@index([schoolId, userBId])
+}
+
+model DirectMessage {
+  id             Int               @id @default(autoincrement())
+  schoolId       Int
+  school         School            @relation(fields: [schoolId], references: [id])
+  conversationId Int
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       Int
+  sender         User              @relation("DirectMessageSender", fields: [senderId], references: [id])
+  body           String
+  createdAt      DateTime          @default(now())
+  readAt         DateTime?
+
+  @@index([schoolId, conversationId, createdAt])
+  @@index([schoolId, senderId, readAt])
 }
 
 // « Fait » : l'élève (ou son parent) marque un devoir comme terminé.

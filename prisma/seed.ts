@@ -39,11 +39,11 @@ async function seedSchool(cfg: SchoolCfg, hash: string) {
   });
   const sid = school.id;
 
-  const subjects = [];
+  const subjects: Array<{ id: number; name: string }> = [];
   for (const [name, coefficient] of SUBJECTS) {
     subjects.push(await prisma.subject.create({ data: { schoolId: sid, name, coefficient } }));
   }
-  const classes = [];
+  const classes: Array<{ id: number }> = [];
   for (const c of cfg.classes) {
     classes.push(await prisma.schoolClass.create({ data: { schoolId: sid, name: c.name, level: c.level, capacity: c.capacity } }));
   }
@@ -53,7 +53,7 @@ async function seedSchool(cfg: SchoolCfg, hash: string) {
   });
 
   // Enseignants
-  const teachers = [];
+  const teachers: Array<{ id: number }> = [];
   for (let i = 0; i < cfg.teachers.length; i++) {
     const t = cfg.teachers[i];
     const u = await prisma.user.create({

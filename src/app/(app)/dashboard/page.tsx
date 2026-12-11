@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, TrendingDown } from "lucide-react";
 import { requireSession } from "@/lib/session";
 import { scopedDb } from "@/lib/scoped-db";
 import { prisma } from "@/lib/prisma";
-import { formatTND } from "@/lib/utils";
+import { formatTND, greeting } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiGrid, type KpiItem } from "@/components/dashboard/kpi-grid";
@@ -15,22 +15,13 @@ import { StudentDashboard } from "@/components/dashboard/student-dashboard";
 
 export const dynamic = "force-dynamic";
 
-function PageHeading({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-    </div>
-  );
-}
-
 function longDate(d: Date) {
   const s = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full" }).format(d);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /* ---------------------------- Admin d'école ---------------------------- */
-async function AdminDashboard({ schoolId }: { schoolId: number }) {
+async function AdminDashboard({ schoolId, userName }: { schoolId: number; userName: string | null }) {
   const db = scopedDb(schoolId); // filtre schoolId appliqué automatiquement
   const now = new Date();
 
@@ -88,12 +79,35 @@ async function AdminDashboard({ schoolId }: { schoolId: number }) {
       kind: c.ratio > 1 ? "over" : c.ratio >= 0.95 ? "full" : "low",
     }));
 
+  const firstName = userName?.trim().split(/\s+/)[0] || "Admin";
+
   return (
     <>
-      <PageHeading
-        title="Tableau de bord"
-        subtitle={`${school?.name ?? "Votre école"} · Année scolaire 2026-2027 · ${longDate(now)}`}
-      />
+      <section className="relative mb-6 animate-fade-in-up overflow-hidden rounded-2xl bg-ink p-6 text-white shadow-float">
+        <span className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-primary/25 blur-3xl" aria-hidden />
+        <span className="pointer-events-none absolute -bottom-28 right-32 size-56 rounded-full bg-accent/15 blur-3xl" aria-hidden />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+            maskImage: "radial-gradient(circle at 85% 10%, #000, transparent 65%)",
+            WebkitMaskImage: "radial-gradient(circle at 85% 10%, #000, transparent 65%)",
+          }}
+          aria-hidden
+        />
+        <div className="relative">
+          <p className="text-sm font-medium text-white/60">{longDate(now)}</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{greeting(now)}, {firstName}</h1>
+          <p className="mt-1.5 text-sm text-white/70">{school?.name ?? "Votre école"} · Année scolaire 2026-2027</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium">{studentCount} élèves</span>
+            <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium">{classes.length} classes</span>
+            <span className="rounded-full border border-primary/30 bg-primary/20 px-3 py-1 text-xs font-medium text-white">Recouvrement {rate} %</span>
+          </div>
+        </div>
+      </section>
 
       <KpiGrid items={kpis} />
 
@@ -106,7 +120,7 @@ async function AdminDashboard({ schoolId }: { schoolId: number }) {
             </div>
             <div className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-primary" />Inscrits</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#C7D2FE]" />Capacité</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#D9D9F7]" />Capacité</span>
             </div>
           </CardHeader>
           <CardContent>
@@ -179,9 +193,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   switch (user.role) {
     case "SUPER_ADMIN":
-      return <SuperAdminDashboard />;
+      return <SuperAdminDashboard userName={user.name ?? null} />;
     case "ADMIN":
-      if (user.schoolId != null) return <AdminDashboard schoolId={user.schoolId} />;
+      if (user.schoolId != null) return <AdminDashboard schoolId={user.schoolId} userName={user.name ?? null} />;
       break;
     case "TEACHER":
       return <TeacherDashboard user={user} />;

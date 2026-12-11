@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { scopedDb } from "@/lib/scoped-db";
+import { schoolAccessAllowed } from "@/lib/session";
 import { studentScope } from "@/lib/student-access";
 import { teacherClassIds } from "@/lib/teacher-access";
 import { mimeFor, readUpload } from "@/lib/storage";
@@ -17,6 +18,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const session = await getServerSession(authOptions);
   const user = session?.user;
   if (!user || user.schoolId == null) return new Response("Non autorisé", { status: 401 });
+  if (!(await schoolAccessAllowed(user.schoolId))) return notFound();
 
   const id = Number(params.id);
   if (!Number.isInteger(id)) return notFound();

@@ -13,6 +13,7 @@ const SCOPED_MODELS = new Set([
   "TeacherAssignment", "Attendance", "Grade", "Homework", "Control",
   "Payment", "Announcement", "CalendarEvent", "Schedule", "AuditLog",
   "Enrollment", "TeacherSubject", "Sanction", "Notification", "HomeworkCompletion", "PaymentReceipt", "HomeworkSubmission",
+  "DirectConversation", "DirectMessage",
 ]);
 
 const WHERE_OPS = new Set([

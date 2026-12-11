@@ -27,7 +27,7 @@ export const authOptions: NextAuthOptions = {
         const valid = await bcrypt.compare(parsed.data.password, user.password);
         if (!valid) return null;
 
-        if (user.role !== "SUPER_ADMIN" && user.school?.status === "suspended") {
+        if (user.role !== "SUPER_ADMIN" && (user.school?.status === "suspended" || user.school?.status === "archived")) {
           throw new Error("SCHOOL_SUSPENDED");
         }
 

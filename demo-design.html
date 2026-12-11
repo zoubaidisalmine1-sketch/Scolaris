@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Démo — Design Scolaris</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          colors: {
+            background: "hsl(228 33% 97.5%)",
+            foreground: "hsl(222 47% 11%)",
+            card: "#ffffff",
+            muted: { DEFAULT: "hsl(220 14% 96%)", foreground: "hsl(220 9% 46%)" },
+            border: "hsl(220 13% 91%)",
+            input: "hsl(220 13% 86%)",
+            ring: "hsl(221 83% 53%)",
+            primary: { DEFAULT: "#2563EB", foreground: "#ffffff" },
+            success: "#16A34A",
+            warning: "#EAB308",
+            danger: "#DC2626"
+          },
+          boxShadow: {
+            card: "0 1px 2px 0 rgb(16 24 40 / 0.04), 0 0 0 1px rgb(16 24 40 / 0.03)",
+            "card-hover": "0 12px 28px -10px rgb(16 24 40 / 0.18), 0 0 0 1px rgb(16 24 40 / 0.05)"
+          },
+          keyframes: {
+            "fade-in-up": { from: { opacity: "0", transform: "translateY(8px)" }, to: { opacity: "1", transform: "translateY(0)" } }
+          },
+          animation: { "fade-in-up": "fade-in-up .4s ease-out both" }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    .card { @apply rounded-2xl border border-border bg-white shadow-card transition-shadow duration-200; }
+    .card:hover { box-shadow: 0 12px 28px -10px rgb(16 24 40 / 0.18), 0 0 0 1px rgb(16 24 40 / 0.05); }
+    .kpi { @apply rounded-2xl border border-border bg-white p-5 shadow-card transition-all duration-200 animate-fade-in-up; }
+    .kpi:hover { transform: translateY(-4px); box-shadow: 0 12px 28px -10px rgb(16 24 40 / 0.18), 0 0 0 1px rgb(16 24 40 / 0.05); }
+    .icon-btn { @apply relative flex size-9 items-center justify-center rounded-xl border border-input bg-white hover:bg-muted; }
+  </style>
+  <style>
+    html { scroll-behavior: smooth; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: rgb(100 116 139 / .35); border: 3px solid transparent; border-radius: 9999px; background-clip: content-box; }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(100 116 139 / .55); background-clip: content-box; }
+
+    /* Pastille active animée de la sidebar */
+    .nav-pill {
+      position: absolute; left: 12px; right: 12px; top: 0; height: 38px;
+      border-radius: 12px; background: hsl(219 100% 96.5%);
+      transition: transform .32s cubic-bezier(.34,1.4,.5,1), height .2s ease;
+      z-index: 0; pointer-events: none;
+    }
+    .nav-link { background: transparent; }
+    .nav-link.active { border-color: #2563EB; color: #1d4ed8; }
+    .nav-link.active .nav-ico { color: #2563EB; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+
+    /* Fond animé (aurore) */
+    .aurora { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; }
+    .aurora-blob { position: absolute; border-radius: 9999px; filter: blur(80px); opacity: .5; will-change: transform; }
+    .aurora-blob--1 { width: 40rem; height: 40rem; top: -12rem; left: -10rem; background: radial-gradient(circle at 30% 30%, rgba(96,165,250,.9), rgba(96,165,250,0) 70%); animation: aurora-1 22s ease-in-out infinite; }
+    .aurora-blob--2 { width: 34rem; height: 34rem; top: -8rem; right: -8rem; background: radial-gradient(circle at 60% 40%, rgba(167,139,250,.85), rgba(167,139,250,0) 70%); animation: aurora-2 26s ease-in-out infinite; }
+    .aurora-blob--3 { width: 36rem; height: 36rem; bottom: -16rem; left: 30%; background: radial-gradient(circle at 50% 50%, rgba(56,189,248,.7), rgba(56,189,248,0) 70%); animation: aurora-3 30s ease-in-out infinite; }
+    .aurora-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(15,23,42,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.035) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(circle at 50% 25%, #000, transparent 75%); mask-image: radial-gradient(circle at 50% 25%, #000, transparent 75%); }
+    @keyframes aurora-1 { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(80px,60px,0) scale(1.15); } }
+    @keyframes aurora-2 { 0%,100% { transform: translate3d(0,0,0) scale(1.05); } 50% { transform: translate3d(-70px,80px,0) scale(.95); } }
+    @keyframes aurora-3 { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-90px,-50px,0) scale(1.12); } }
+
+    /* Effets brillants */
+    .sheen { position: relative; overflow: hidden; }
+    .sheen::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(115deg, transparent 0%, rgba(255,255,255,.65) 50%, transparent 100%); transform: skewX(-18deg); opacity: 0; pointer-events: none; }
+    .sheen:hover::after { animation: sheen .9s ease; }
+    @keyframes sheen { 0% { left: -60%; opacity: 0; } 15% { opacity: 1; } 100% { left: 130%; opacity: 0; } }
+    .bg-pan { background-size: 200% 200%; animation: bg-pan 12s ease infinite; }
+    @keyframes bg-pan { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  </style>
+</head>
+<body class="min-h-screen bg-background text-foreground font-sans">
+
+  <!-- Fond animé (aurore) -->
+  <div class="aurora" aria-hidden>
+    <span class="aurora-blob aurora-blob--1"></span>
+    <span class="aurora-blob aurora-blob--2"></span>
+    <span class="aurora-blob aurora-blob--3"></span>
+    <span class="aurora-grid"></span>
+  </div>
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-white/80 backdrop-blur-xl lg:flex">
+    <div class="flex h-16 items-center gap-2.5 px-5">
+      <span class="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#7C3AED] text-white shadow-sm">
+        <i data-lucide="graduation-cap" class="w-[18px] h-[18px]"></i>
+      </span>
+      <span class="flex flex-col leading-none">
+        <span class="bg-gradient-to-r from-[#2563EB] to-[#7C3AED] bg-clip-text text-[16px] font-bold tracking-tight text-transparent">Scolaris</span>
+        <span class="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Gestion scolaire</span>
+      </span>
+    </div>
+
+    <nav id="nav" class="relative flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <span id="navPill" class="nav-pill"></span>
+
+      <div class="space-y-0.5">
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-blue-600">
+          <i data-lucide="layout-dashboard" class="nav-ico size-4 w-4 h-4"></i><span>Tableau de bord</span>
+        </a>
+      </div>
+
+      <div class="space-y-0.5">
+        <p class="px-3 pb-1 text-xs font-medium text-muted-foreground">Scolarité</p>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-violet-600"><i data-lucide="users" class="nav-ico size-4 w-4 h-4"></i><span>Élèves</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-indigo-600"><i data-lucide="presentation" class="nav-ico size-4 w-4 h-4"></i><span>Enseignants</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-pink-600"><i data-lucide="users-round" class="nav-ico size-4 w-4 h-4"></i><span>Parents</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-sky-600"><i data-lucide="school" class="nav-ico size-4 w-4 h-4"></i><span>Classes</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-cyan-600"><i data-lucide="book-open" class="nav-ico size-4 w-4 h-4"></i><span>Matières</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-teal-600"><i data-lucide="user-plus" class="nav-ico size-4 w-4 h-4"></i><span>Inscriptions</span></a>
+      </div>
+
+      <div class="space-y-0.5">
+        <p class="px-3 pb-1 text-xs font-medium text-muted-foreground">Suivi (lecture seule)</p>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-red-500"><i data-lucide="calendar-check" class="nav-ico size-4 w-4 h-4"></i><span>Absences</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-amber-600"><i data-lucide="clock" class="nav-ico size-4 w-4 h-4"></i><span>Retards</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-rose-600"><i data-lucide="gavel" class="nav-ico size-4 w-4 h-4"></i><span>Sanctions</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-emerald-600"><i data-lucide="clipboard-list" class="nav-ico size-4 w-4 h-4"></i><span>Notes</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-fuchsia-600"><i data-lucide="file-check-2" class="nav-ico size-4 w-4 h-4"></i><span>Contrôles</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-violet-600"><i data-lucide="notebook-pen" class="nav-ico size-4 w-4 h-4"></i><span>Devoirs</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-slate-500"><i data-lucide="file-text" class="nav-ico size-4 w-4 h-4"></i><span>Bulletins</span></a>
+      </div>
+
+      <div class="space-y-0.5">
+        <p class="px-3 pb-1 text-xs font-medium text-muted-foreground">Gestion</p>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-sky-600"><i data-lucide="calendar-days" class="nav-ico size-4 w-4 h-4"></i><span>Calendrier</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-indigo-600"><i data-lucide="calendar-clock" class="nav-ico size-4 w-4 h-4"></i><span>Emploi du temps</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-green-600"><i data-lucide="wallet" class="nav-ico size-4 w-4 h-4"></i><span>Paiements</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-orange-500"><i data-lucide="megaphone" class="nav-ico size-4 w-4 h-4"></i><span>Annonces</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-blue-600"><i data-lucide="message-square" class="nav-ico size-4 w-4 h-4"></i><span>Messagerie</span></a>
+        <a href="#" data-nav class="nav-link relative z-10 flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-slate-50" data-icon="text-slate-600"><i data-lucide="settings" class="nav-ico size-4 w-4 h-4"></i><span>Paramètres</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ===== Contenu ===== -->
+  <div class="lg:pl-64">
+    <!-- En-tête -->
+    <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-white/70 px-4 shadow-sm backdrop-blur-xl lg:px-8">
+      <div class="flex min-w-0 items-center gap-2 text-sm">
+        <i data-lucide="building-2" class="w-4 h-4 text-muted-foreground shrink-0"></i>
+        <span class="truncate font-medium text-muted-foreground">École Les Palmiers</span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-muted-foreground/50 shrink-0"></i>
+        <span class="truncate font-semibold text-foreground">Tableau de bord</span>
+      </div>
+
+      <div class="ml-auto flex items-center gap-3">
+        <a href="#" class="icon-btn" title="Messagerie">
+          <i data-lucide="mail" class="w-4 h-4"></i>
+          <span class="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-4 text-white">3</span>
+        </a>
+        <a href="#" class="icon-btn" title="Notifications">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span class="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-4 text-white">9+</span>
+        </a>
+        <div class="hidden text-right sm:block">
+          <p class="text-sm font-medium leading-tight">Yassine Ben Ali</p>
+          <span class="mt-0.5 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Admin d'école</span>
+        </div>
+        <span class="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#2563EB] to-[#7C3AED] text-xs font-bold text-white shadow-sm">YB</span>
+        <button class="inline-flex items-center justify-center rounded-xl border border-input bg-white size-9 hover:bg-primary/5" title="Se déconnecter">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
+      <!-- Bandeau d'accueil en dégradé -->
+      <section class="sheen bg-pan relative mb-6 animate-fade-in-up overflow-hidden rounded-2xl bg-gradient-to-br from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-6 text-white shadow-lg">
+        <span class="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"></span>
+        <span class="pointer-events-none absolute -bottom-24 right-24 h-44 w-44 rounded-full bg-fuchsia-400/25 blur-2xl"></span>
+        <p class="text-sm font-medium text-white/80">Vendredi 11 décembre 2026</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Bonjour, Yassine</h1>
+        <p class="mt-1.5 text-sm text-white/85">École Les Palmiers · Année scolaire 2026-2027</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">128 élèves</span>
+          <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">6 classes</span>
+          <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">Recouvrement 72 %</span>
+        </div>
+      </section>
+
+      <!-- KPI -->
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="kpi sheen relative overflow-hidden" style="animation-delay:0ms">
+          <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-sky-400"></span>
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-muted-foreground">Élèves inscrits</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><i data-lucide="users" class="w-4 h-4"></i></span>
+          </div>
+          <p class="mt-4 text-3xl font-bold tabular-nums tracking-tight">128</p>
+          <p class="mt-2 text-xs text-muted-foreground">6 sans classe</p>
+        </div>
+
+        <div class="kpi sheen relative overflow-hidden" style="animation-delay:60ms">
+          <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-400"></span>
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-muted-foreground">Enseignants</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><i data-lucide="presentation" class="w-4 h-4"></i></span>
+          </div>
+          <p class="mt-4 text-3xl font-bold tabular-nums tracking-tight">14</p>
+          <p class="mt-2 text-xs text-muted-foreground">9,1 élèves par enseignant</p>
+        </div>
+
+        <div class="kpi sheen relative overflow-hidden" style="animation-delay:120ms">
+          <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></span>
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-muted-foreground">Classes</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="school" class="w-4 h-4"></i></span>
+          </div>
+          <p class="mt-4 text-3xl font-bold tabular-nums tracking-tight">6</p>
+          <p class="mt-2 text-xs text-muted-foreground">180 places au total</p>
+        </div>
+
+        <div class="kpi sheen relative overflow-hidden" style="animation-delay:180ms">
+          <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-400"></span>
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-muted-foreground">Taux de recouvrement</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p class="mt-4 text-3xl font-bold tabular-nums tracking-tight">72 %</p>
+          <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div class="h-full rounded-full bg-warning" style="width:72%"></div>
+          </div>
+          <p class="mt-2 text-xs text-muted-foreground">86 400 TND encaissés sur 120 000 TND</p>
+        </div>
+      </div>
+
+      <!-- Graphique + alertes -->
+      <div class="mt-4 grid gap-4 lg:grid-cols-3">
+        <div class="card sheen lg:col-span-2 animate-fade-in-up">
+          <div class="flex items-start justify-between gap-4 p-5 pb-0">
+            <div>
+              <h3 class="text-[15px] font-semibold leading-tight tracking-tight">Effectifs par classe</h3>
+              <p class="mt-1 text-sm text-muted-foreground">Élèves inscrits comparés à la capacité de chaque classe.</p>
+            </div>
+            <div class="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
+              <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-primary"></span>Inscrits</span>
+              <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[#C7D2FE]"></span>Capacité</span>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="flex h-56 items-end justify-around gap-4">
+              <!-- 6ème A -->
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:83%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">6ème A</p>
+              </div>
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:97%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">6ème B</p>
+              </div>
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:70%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">5ème A</p>
+              </div>
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:60%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">5ème B</p>
+              </div>
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:53%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">4ème A</p>
+              </div>
+              <div class="flex h-full flex-1 flex-col justify-end">
+                <div class="flex h-full items-end justify-center gap-1.5">
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:97%"></div>
+                  <div class="w-4 rounded-t-md bg-gradient-to-t from-[#C7D2FE] to-[#E0E7FF]" style="height:100%"></div>
+                </div>
+                <p class="mt-2 text-center text-xs text-muted-foreground">3ème A</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card sheen animate-fade-in-up" style="animation-delay:80ms">
+          <div class="flex items-start justify-between gap-4 p-5 pb-0">
+            <div>
+              <h3 class="text-[15px] font-semibold leading-tight tracking-tight">Alertes d'effectif</h3>
+              <p class="mt-1 text-sm text-muted-foreground">Classes presque pleines ou peu remplies.</p>
+            </div>
+          </div>
+          <div class="p-5">
+            <ul class="space-y-3">
+              <li class="flex items-center gap-3 rounded-xl border border-border p-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-amber-700"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium">3ème A</p>
+                  <p class="text-xs text-muted-foreground">29 élèves sur 30 places</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-amber-700">Complète</span>
+              </li>
+              <li class="flex items-center gap-3 rounded-xl border border-border p-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium">6ème B</p>
+                  <p class="text-xs text-muted-foreground">11 élèves sur 30 places</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Sous-remplie</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encaissements -->
+      <div class="card sheen mt-4 animate-fade-in-up" style="animation-delay:120ms">
+        <div class="p-5 pb-0">
+          <h3 class="text-[15px] font-semibold leading-tight tracking-tight">Encaissements mensuels</h3>
+          <p class="mt-1 text-sm text-muted-foreground">Montants encaissés au cours des 6 derniers mois, en dinars tunisiens (TND).</p>
+        </div>
+        <div class="p-5">
+          <div class="flex h-52 items-end justify-around gap-6">
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:55%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">sept.</p>
+            </div>
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:72%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">oct.</p>
+            </div>
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:64%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">nov.</p>
+            </div>
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:88%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">déc.</p>
+            </div>
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:46%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">janv.</p>
+            </div>
+            <div class="flex h-full flex-1 flex-col justify-end">
+              <div class="w-full max-w-[64px] mx-auto rounded-t-lg bg-gradient-to-t from-[#2563EB] to-[#7C3AED]" style="height:79%"></div>
+              <p class="mt-2 text-center text-xs text-muted-foreground">févr.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-6 text-center text-xs text-muted-foreground">
+        Démo statique — survole les cartes et clique les liens du menu pour voir la pastille active s'animer.
+      </p>
+    </main>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const nav = document.getElementById("nav");
+    const pill = document.getElementById("navPill");
+    const links = Array.from(document.querySelectorAll("[data-nav]"));
+
+    function activate(link) {
+      links.forEach((l) => l.classList.remove("active"));
+      link.classList.add("active");
+      movePill(link);
+    }
+
+    function movePill(link) {
+      const navRect = nav.getBoundingClientRect();
+      const r = link.getBoundingClientRect();
+      const y = r.top - navRect.top + nav.scrollTop;
+      pill.style.transform = "translateY(" + y + "px)";
+      pill.style.height = r.height + "px";
+    }
+
+    links.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        activate(link);
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      const active = document.querySelector("[data-nav].active");
+      if (active) movePill(active);
+    });
+
+    // Activer le premier lien au chargement
+    window.addEventListener("load", () => activate(links[0]));
+  </script>
+</body>
+</html>

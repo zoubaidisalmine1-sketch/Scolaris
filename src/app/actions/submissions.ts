@@ -20,8 +20,8 @@ const LATE = "Date limite dépassée";
  */
 export async function submitHomework(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireSession();
-  if (user.schoolId == null || user.role !== "STUDENT") return fail("Seul l’élève peut remettre son travail.");
-  const schoolId = user.schoolId; // session uniquement
+  if (user.role !== "STUDENT" || !Number.isInteger(user.schoolId)) return fail("Seul l’élève peut remettre son travail.");
+  const schoolId = Number(user.schoolId); // session uniquement
   const db = scopedDb(schoolId);
 
   const homeworkId = Number(formData.get("homeworkId"));
@@ -43,12 +43,14 @@ export async function submitHomework(_prev: FormState, formData: FormData): Prom
   if (isPastDeadline(hw)) return fail(LATE);
 
   const upload = formData.get("file");
-  if (!(upload instanceof File) || upload.size === 0) return fail("Choisissez un fichier à envoyer.");
-  const metaError = validateSubmissionMeta(upload);
+  if (!(upload instanceof File)) return fail("Choisissez un fichier à envoyer.");
+  if (upload.size === 0) return fail("Choisissez un fichier à envoyer.");
+  const submittedFile = upload;
+  const metaError = validateSubmissionMeta(submittedFile);
   if (metaError) return fail(metaError);
 
-  const saved = await saveSubmissionFile(schoolId, upload);
-  if ("error" in saved) return fail(saved.error);
+  const saved = await saveSubmissionFile(schoolId, submittedFile);
+  if ("error" in saved && saved.error) return fail(saved.error);
 
   // Vérification n°2, juste avant d'écrire en base (au cas où la limite tombe pendant l'envoi).
   if (isPastDeadline(hw)) {

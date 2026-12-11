@@ -6,6 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageHeading } from "@/components/common/page-heading";
 import { Table, Th, Td, EmptyRow } from "@/components/common/table";
 import { StatGrid } from "./stat-grid";
+import { buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
+import { formatDate } from "@/lib/format";
 
 const TONE = { active: "success", trial: "primary", suspended: "danger" } as const;
 const DAY = 86400000;
@@ -14,8 +17,9 @@ const DAY = 86400000;
  * Vue agrégée de la plateforme. Le Super Admin ne voit AUCUNE donnée individuelle :
  * uniquement des compteurs par école (pas de nom d'élève, de note, d'absence ni de paiement).
  */
-export async function SuperAdminDashboard() {
+export async function SuperAdminDashboard({ userName }: { userName: string | null }) {
   const schools = await prisma.school.findMany({
+    where: { status: { not: "archived" } },
     orderBy: { name: "asc" },
     select: {
       id: true, name: true, status: true, plan: true, subscriptionEnd: true,
@@ -36,8 +40,9 @@ export async function SuperAdminDashboard() {
   return (
     <>
       <PageHeading
-        title="Tableau de bord"
-        subtitle="Vue d’ensemble de la plateforme. Aucune donnée d’élève n’est accessible depuis ce compte."
+        title={`Bonjour, ${userName?.trim().split(/\s+/)[0] || "Super Admin"}`}
+        subtitle={`${formatDate(new Date())} · Vue d’ensemble de la plateforme. Aucune donnée d’élève n’est accessible depuis ce compte.`}
+        actions={<Link href="/ecoles/nouvelle" className={buttonVariants()}>Ajouter une école</Link>}
       />
 
       <StatGrid

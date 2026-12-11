@@ -8,7 +8,7 @@ import { requireAdminAction } from "@/lib/guards";
 import { logAudit } from "@/lib/audit";
 import { generatePassword } from "@/lib/password";
 import { currentSchoolYear } from "@/lib/school-year";
-import { checkClassRoom, nextMatricule, syncCurrentEnrollment } from "@/lib/school-rules";
+import { checkClassRoom, hasPaidTuitionInstallment, nextMatricule, syncCurrentEnrollment } from "@/lib/school-rules";
 import { fail, formToObject, zodErrors, type FormState } from "@/lib/form-state";
 import { studentSchema } from "@/lib/validations/student";
 
@@ -39,7 +39,15 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
 
     const classChanged = (existing.classId ?? null) !== (d.classId ?? null);
     if (d.classId && classChanged) {
-      const msg = await checkClassRoom(db, d.classId, existing.id);
+      if (d.status !== "ACTIF") {
+        const msg = "Réactivez l’élève avant de l’affecter à une classe.";
+        return fail(msg, { status: [msg] }, raw);
+      }
+      if (!(await hasPaidTuitionInstallment(db, existing.id, year))) {
+        const msg = "Une échéance de scolarité correspondant à un semestre doit être entièrement réglée avant d’affecter l’élève à une classe.";
+        return fail(msg, { classId: [msg] }, raw);
+      }
+      const msg = await checkClassRoom(db, d.classId, existing.id, year);
       if (msg) return fail(msg, { classId: [msg] }, raw);
     }
 
@@ -71,8 +79,12 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
   }
 
   /* -------------------------------- Création -------------------------------- */
-  if (d.status === "ACTIF" && d.classId) {
-    const msg = await checkClassRoom(db, d.classId);
+  if (d.classId && d.status !== "ACTIF") {
+    const msg = "Un élève inactif ne peut pas être inscrit en attente.";
+    return fail(msg, { status: [msg] }, raw);
+  }
+  if (d.classId) {
+    const msg = await checkClassRoom(db, d.classId, undefined, year);
     if (msg) return fail(msg, { classId: [msg] }, raw);
   }
 
@@ -99,11 +111,15 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
         schoolId, userId: u.id, matricule,
         firstName: d.firstName, lastName: d.lastName,
         birthDate: d.birthDate ?? null, gender: d.gender,
-        classId: d.classId ?? null, parentId: d.parentId ?? null,
+        classId: null, parentId: d.parentId ?? null,
         status: d.status, schoolYear: year,
       },
     });
-    if (d.classId) await syncCurrentEnrollment(tx, schoolId, s.id, d.classId, year);
+    if (d.classId) {
+      await tx.enrollment.create({
+        data: { schoolId, studentId: s.id, classId: d.classId, schoolYear: year, enrolledAt: new Date(), status: "EN_ATTENTE" },
+      });
+    }
     if (d.parentId && d.parentPhone) await tx.parent.update({ where: { id: d.parentId }, data: { phone: d.parentPhone } });
     return s;
   });
@@ -115,7 +131,7 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
 
   return {
     ok: true,
-    message: `L’élève ${d.firstName} ${d.lastName} a été créé (matricule ${matricule}).`,
+    message: `L’élève ${d.firstName} ${d.lastName} a été créé (matricule ${matricule}).${d.classId ? " Son inscription reste en attente jusqu’au paiement complet d’une échéance de scolarité." : ""}`,
     credentials: { email: loginEmail, password },
     link: { href: `/eleves/${student.id}`, label: "Voir la fiche de l’élève" },
   };
